@@ -1,401 +1,94 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CantaIdiomas</title>
-  <style>
-    :root {
-      --bg: #f4f6fb;
-      --card: #ffffff;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --secondary: #0f766e;
-      --secondary-hover: #115e59;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #cbd5e1;
-      --accent-bg: #eff6ff;
+<script>
+  function extractYouTubeId(url) {
+    if (!url) return null;
+    const clean = url.trim();
+    const patterns = [
+      /(?:youtube\.com\/watch\?.*v=)([a-zA-Z0-9_-]{11})/,
+      /(?:youtu\.be\/)([a-zA-Z0-9_-]{11})/,
+      /(?:youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/,
+      /(?:youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/
+    ];
+    for (const re of patterns) {
+      const match = clean.match(re);
+      if (match && match[1]) return match[1];
+    }
+    return null;
+  }
+
+  async function loadVideo() {
+    const url = document.getElementById("ytUrl").value;
+    const videoId = extractYouTubeId(url);
+    const wrap = document.getElementById("playerWrap");
+    const iframe = document.getElementById("ytPlayer");
+    const status = document.getElementById("videoStatus");
+    const meta = document.getElementById("videoMeta");
+    const watchLink = document.getElementById("ytWatchLink");
+
+    if (!videoId) {
+      if (wrap) wrap.style.display = "none";
+      if (meta) meta.style.display = "none";
+      if (iframe) iframe.src = "";
+      if (status) status.textContent = "No se reconoció un ID válido de YouTube.";
+      return;
     }
 
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 24px 14px 48px;
-    }
-
-    .container {
-      max-width: 880px;
-      margin: 0 auto;
-    }
-
-    h1 {
-      text-align: center;
-      margin: 0 0 20px;
-      font-size: 1.9rem;
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px;
-      margin-bottom: 16px;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-    }
-
-    label {
-      display: block;
-      font-weight: 600;
-      font-size: 0.92rem;
-      margin-bottom: 6px;
-    }
-
-    input[type="text"],
-    select,
-    textarea {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 0.95rem;
-      font-family: inherit;
-      background: #fff;
-      color: var(--text);
-    }
-
-    textarea {
-      min-height: 150px;
-      resize: vertical;
-    }
-
-    .row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-top: 12px;
-    }
-
-    .btn-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 10px;
-    }
-
-    @media (max-width: 640px) {
-      .row, .btn-row { grid-template-columns: 1fr; }
-    }
-
-    button {
-      width: 100%;
-      margin-top: 12px;
-      padding: 11px 14px;
-      border: none;
-      border-radius: 8px;
-      background: var(--primary);
-      color: #fff;
-      font-weight: 600;
-      font-size: 0.98rem;
-      cursor: pointer;
-    }
-
-    button:hover { background: var(--primary-hover); }
-
-    .btn-secondary {
-      background: var(--secondary);
-      margin-top: 0;
-    }
-
-    .btn-secondary:hover { background: var(--secondary-hover); }
-
-    .player-wrap {
-      position: relative;
-      width: 100%;
-      padding-top: 56.25%;
-      margin-top: 12px;
-      border-radius: 10px;
-      overflow: hidden;
-      background: #000;
-      display: none;
-    }
-
-    .player-wrap iframe {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      border: 0;
-    }
-
-    .video-meta {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      display: none;
-      font-size: 0.92rem;
-    }
-
-    .video-meta a {
-      color: var(--primary);
-      font-weight: 600;
-      word-break: break-all;
-    }
-
-    .status {
-      margin-top: 10px;
-      font-size: 0.9rem;
-      color: var(--muted);
-    }
-
-    .line-item {
-      border-left: 3px solid var(--primary);
-      background: var(--accent-bg);
-      padding: 10px 12px;
-      border-radius: 0 8px 8px 0;
-      margin-bottom: 10px;
-    }
-
-    .line-src {
-      font-size: 0.88rem;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-
-    .line-dst {
-      font-size: 1.02rem;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .line-note {
-      font-size: 0.84rem;
-      color: #334155;
-      margin-top: 4px;
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <h1>CantaIdiomas</h1>
-
-    <div class="card">
-      <label for="ytUrl">Enlace de YouTube</label>
-      <input
-        id="ytUrl"
-        type="text"
-        placeholder="Pega aquí un enlace de YouTube (watch, youtu.be o shorts)"
-      />
-      <button type="button" onclick="loadVideo()">Cargar Video</button>
-      <div id="videoStatus" class="status"></div>
-
-      <div id="videoMeta" class="video-meta">
-        <div><strong>Enlace del video:</strong> <a id="ytWatchLink" href="#" target="_blank" rel="noopener noreferrer"></a></div>
-        <div style="margin-top: 6px;">
-          <label for="songQuery" style="margin-bottom: 4px;">Buscar letra en Google</label>
-          <div class="btn-row" style="grid-template-columns: 2fr 1fr; margin-top: 0;">
-            <input id="songQuery" type="text" placeholder="Ej. Botella tras botella letra" />
-            <button type="button" class="btn-secondary" onclick="searchLyricsGoogle()">Buscar en Google</button>
-          </div>
-        </div>
-      </div>
-
-      <div id="playerWrap" class="player-wrap">
-        <iframe
-          id="ytPlayer"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowfullscreen
-        ></iframe>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="row">
-        <div>
-          <label for="targetLang">Idioma de estudio</label>
-          <select id="targetLang">
-            <option value="it" selected>Italiano</option>
-            <option value="en">Inglés</option>
-            <option value="fr">Francés</option>
-            <option value="pt">Portugués</option>
-            <option value="de">Alemán</option>
-            <option value="ja">Japonés</option>
-          </select>
-        </div>
-        <div>
-          <label for="tone">Tono</label>
-          <select id="tone">
-            <option value="cotidiano" selected>Cotidiano</option>
-            <option value="formal">Formal</option>
-            <option value="literal">Literal</option>
-          </select>
-        </div>
-      </div>
-
-      <div style="margin-top: 12px;">
-        <label for="lyricsInput">Letras (Español)</label>
-        <textarea
-          id="lyricsInput"
-          placeholder="Pega aquí la letra o versos en español..."
-        ></textarea>
-      </div>
-
-      <button type="button" onclick="translateLyrics()">Traducir y Analizar</button>
-      <div id="translateStatus" class="status"></div>
-    </div>
-
-    <div class="card">
-      <h2 style="margin: 0 0 12px; font-size: 1.2rem;">Vista Interlineada</h2>
-      <div id="results" class="status">Esperando traducción...</div>
-    </div>
-  </div>
-
-  <script>
-    function extractYouTubeId(url) {
-      if (!url) return null;
-      const clean = url.trim();
-      const patterns = [
-        /(?:youtube\.com\/watch\?.*v=)([a-zA-Z0-9_-]{11})/,
-        /(?:youtu\.be\/)([a-zA-Z0-9_-]{11})/,
-        /(?:youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/,
-        /(?:youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/
-      ];
-      for (const re of patterns) {
-        const match = clean.match(re);
-        if (match && match[1]) return match[1];
-      }
-      return null;
-    }
-
-    async function loadVideo() {
-      const url = document.getElementById("ytUrl").value;
-      const videoId = extractYouTubeId(url);
-      const wrap = document.getElementById("playerWrap");
-      const iframe = document.getElementById("ytPlayer");
-      const status = document.getElementById("videoStatus");
-      const meta = document.getElementById("videoMeta");
-      const watchLink = document.getElementById("ytWatchLink");
-      const songQuery = document.getElementById("songQuery");
-
-      if (!videoId) {
-        wrap.style.display = "none";
-        meta.style.display = "none";
-        iframe.src = "";
-        status.textContent = "No se reconoció un ID válido de YouTube. Revisa el enlace.";
-        return;
-      }
-
-      const cleanWatchUrl = `https://www.youtube.com/watch?v=${videoId}`;
-      iframe.src = `https://www.youtube.com/embed/${videoId}`;
-      wrap.style.display = "block";
+    const cleanWatchUrl = `https://www.youtube.com/watch?v=${videoId}`;
+    if (iframe) iframe.src = `https://www.youtube.com/embed/${videoId}`;
+    if (wrap) wrap.style.display = "block";
+    if (watchLink) {
       watchLink.href = cleanWatchUrl;
       watchLink.textContent = cleanWatchUrl;
-      meta.style.display = "block";
-      status.textContent = `Video cargado (ID: ${videoId}).`;
-
-      try {
-        const oembedRes = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(cleanWatchUrl)}&format=json`);
-        if (oembedRes.ok) {
-          const data = await oembedRes.json();
-          if (data?.title && !songQuery.value) {
-            songQuery.value = `${data.title} letra`;
-          }
-        }
-      } catch {
-        // Si oEmbed falla por red, el usuario igual puede escribir el nombre en el buscador.
-      }
     }
+    if (meta) meta.style.display = "block";
+    if (status) status.textContent = "Video cargado.";
+  }
 
-    function searchLyricsGoogle() {
-      const q = document.getElementById("songQuery").value.trim();
-      const query = q || "letra cancion";
-      window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, "_blank", "noopener,noreferrer");
-    }
-
-    async function translateLine(line, langPair, signal) {
-      const endpoint = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(line)}&langpair=${langPair}`;
-      const res = await fetch(endpoint, { signal });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  async function translateLine(line, langPair) {
+    const endpoint = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(line)}&langpair=${langPair}`;
+    try {
+      const res = await fetch(endpoint);
       const data = await res.json();
       return data?.responseData?.translatedText || line;
+    } catch {
+      return line;
+    }
+  }
+
+  function escapeHtml(str) {
+    return str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+
+  async function translateLyrics() {
+    const raw = document.getElementById("lyricsInput").value;
+    const targetLang = document.getElementById("targetLang").value;
+    const resultsEl = document.getElementById("results");
+    const statusEl = document.getElementById("translateStatus");
+
+    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (!lines.length) {
+      if (statusEl) statusEl.textContent = "Pega al menos un verso.";
+      return;
     }
 
-    function adjustTone(text, lang, tone) {
-      if (tone === "literal") return text;
-      if (lang === "it" && tone === "cotidiano") {
-        return text
-          .replace(/\bIo non mi ricordo\b/gi, "Non mi ricordo")
-          .replace(/\bTi voglio bene\b/gi, "Ti voglio un sacco di bene");
-      }
-      return text;
+    if (statusEl) statusEl.textContent = "Traduciendo...";
+    if (resultsEl) resultsEl.innerHTML = "";
+    const langPair = `es|${targetLang}`;
+    const rendered = [];
+
+    for (const line of lines) {
+      const translated = await translateLine(line, langPair);
+      rendered.push(`
+        <div class="line-item">
+          <div class="line-src">${escapeHtml(line)}</div>
+          <div class="line-dst">${escapeHtml(translated)}</div>
+        </div>
+      `);
     }
 
-    function escapeHtml(str) {
-      return str
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    async function translateLyrics() {
-      const raw = document.getElementById("lyricsInput").value;
-      const targetLang = document.getElementById("targetLang").value;
-      const tone = document.getElementById("tone").value;
-      const resultsEl = document.getElementById("results");
-      const statusEl = document.getElementById("translateStatus");
-
-      const lines = raw
-        .split(/\r?\n/)
-        .map((l) => l.trim())
-        .filter(Boolean);
-
-      if (!lines.length) {
-        statusEl.textContent = "Pega al menos un verso antes de traducir.";
-        return;
-      }
-
-      statusEl.textContent = "Traduciendo línea por línea...";
-      resultsEl.innerHTML = "";
-
-      const langPair = `es|${targetLang}`;
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 15000);
-
-      try {
-        const rendered = [];
-        for (const line of lines) {
-          let translated = line;
-          let note = `Idioma: ${targetLang.toUpperCase()} · Tono: ${tone}`;
-          try {
-            translated = await translateLine(line, langPair, controller.signal);
-            translated = adjustTone(translated, targetLang, tone);
-          } catch {
-            note += " · Sin conexión al servicio externo (mostrando texto base)";
-          }
-
-          rendered.push(`
-            <div class="line-item">
-              <div class="line-src">${escapeHtml(line)}</div>
-              <div class="line-dst">${escapeHtml(translated)}</div>
-              <div class="line-note">${escapeHtml(note)}</div>
-            </div>
-          `);
-        }
-
-        resultsEl.className = "";
-        resultsEl.innerHTML = rendered.join("");
-        statusEl.textContent = `Listo: ${lines.length} versos procesados.`;
-      } finally {
-        clearTimeout(timeout);
-      }
-    }
-  </script>
-</body>
-</html>
+    if (resultsEl) resultsEl.innerHTML = rendered.join("");
+    if (statusEl) statusEl.textContent = "Traducción lista.";
+  }
+</script>
