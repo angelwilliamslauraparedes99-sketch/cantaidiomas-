@@ -15,7 +15,7 @@
       --border: #cbd5e1;
       --accent-bg: #eff6ff;
     }
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
@@ -139,8 +139,7 @@
   </div>
 
   <script>
-    // 1. Pega aquí tu NUEVA clave de Google AI Studio (nunca la compartas en chats).
-    const GEMINI_API_KEY = "PEGA_AQUI_TU_NUEVA_API_KEY";
+    const WORKER_URL = "https://bold-snowflake-f1c6.angelwilliamslauraparedes99.workers.dev";
 
     function extractYoutubeId(url) {
       const regExp = /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/;
@@ -173,6 +172,27 @@
       return div.innerHTML;
     }
 
+    function parseTranslatedLines(rawText, expectedCount) {
+      const cleaned = rawText
+        .trim()
+        .replace(/^```(?:json)?\s*/i, "")
+        .replace(/\s*```$/i, "")
+        .trim();
+
+      try {
+        const parsed = JSON.parse(cleaned);
+        if (Array.isArray(parsed)) {
+          return parsed.map(item => String(item ?? ""));
+        }
+      } catch (_) {}
+
+      return cleaned
+        .split("\n")
+        .map(line => line.replace(/^\s*[-*\d.)]+\s*/, "").trim())
+        .filter(Boolean)
+        .slice(0, expectedCount);
+    }
+
     async function translateLyrics() {
       const raw = document.getElementById("lyrics").value;
       const lines = raw.split("\n").map(l => l.trim()).filter(Boolean);
@@ -182,11 +202,6 @@
       const statusEl = document.getElementById("statusEl");
       const resultsEl = document.getElementById("resultsEl");
       const resultsCard = document.getElementById("resultsCard");
-
-      if (!GEMINI_API_KEY || GEMINI_API_KEY === "") {
-        statusEl.textContent = "Primero pega tu nueva API key de Google AI Studio en GEMINI_API_KEY dentro del código.";
-        return;
-      }
 
       if (!lines.length) {
         statusEl.textContent = "Pega al menos un verso antes de traducir.";
@@ -198,40 +213,37 @@
       resultsEl.innerHTML = "";
       resultsCard.style.display = "none";
 
-      const prompt = `Traduce cada línea al ${targetLang} con un tono ${tone}. Responde únicamente con un arreglo JSON de strings con exactamente ${lines.length} elementos (uno por cada línea, en el mismo orden), sin texto adicional ni bloques markdown.\n\nLíneas:\n${JSON.stringify(lines)}`;
+      const textToTranslate = lines.join("\n");
 
       try {
-        const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }] }],
-              generationConfig: { responseMimeType: "application/json" }
-            })
-          }
-        );
+        const response = await fetch(WORKER_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: textToTranslate,
+            targetLang: `${targetLang} (tono ${tone})`
+          })
+        });
 
+        const data = await response.json().catch(() => ({}));
         if (!response.ok) {
-          throw new Error(`Error HTTP ${response.status}`);
+          throw new Error(data.error || `Error HTTP ${response.status}`);
         }
 
-        const data = await response.json();
-        const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "[]";
-        const translatedLines = JSON.parse(text);
+        const translatedText = data.translation ?? "";
+        const translatedLines = parseTranslatedLines(translatedText, lines.length);
 
         resultsEl.innerHTML = lines.map((line, i) => `
           <div class="line-item">
             <div class="line-src">${escapeHtml(line)}</div>
-            <div class="line-dst">${escapeHtml(translatedLines[i] ?? "")}</div>
+            <div class="line-dst">${escapeHtml(translatedLines[i] ?? translatedText)}</div>
           </div>
         `).join("");
 
         resultsCard.style.display = "block";
         statusEl.textContent = `Listo: ${lines.length} versos traducidos al ${targetLang}.`;
       } catch (err) {
-        statusEl.textContent = `Error al traducir: ${err.message}. Verifica tu clave de API y tu conexión.`;
+        statusEl.textContent = `Error al traducir: ${err.message}. Revisa tu Worker y el secreto GEMINI_API_KEY.`;
       } finally {
         btn.disabled = false;
       }
