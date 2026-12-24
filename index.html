@@ -194,24 +194,40 @@
         if (!text) {
             output.innerHTML = 'Por favor, pega algo de letra para traducir.';
             return;
-        }
+    
 
-        const lines = text.split('\n');
-        let html = '';
+        
 
-        lines.forEach(line => {
-            if (line.trim() !== '') {
-                html += `
-                    <div class="line">
-                        <div class="line-target">[Traducción al ${lang}: ${line}]</div>
-                        <div class="line-phonetic">(Guía de pronunciación para ${lang})</div>
-                        <div class="line-es">${line}</div>
-                    </div>
-                `;
-            }
-        });
+       const lines = text.split('\n');
+let html = '';
 
-        output.innerHTML = html;
+for (const line of lines) {
+  if (line.trim() !== '') {
+    let translated = line;
+    try {
+      const res = await fetch(
+        `https://api.mymemory.translated.net/get?q=${encodeURIComponent(line)}&langpair=es|${lang}`
+      );
+      const data = await res.json();
+      if (data?.responseData?.translatedText) {
+        translated = data.responseData.translatedText;
+      }
+    } catch (e) {
+      console.warn('Error al traducir:', e);
+    }
+
+    html += `
+      <div class="line">
+        <div class="line-target">Traducción (${lang}): ${translated}</div>
+        <div class="line-phonetic">Guía de pronunciación para: ${line}</div>
+        <div class="line-es">${line}</div>
+      </div>
+    `;
+  }
+}
+
+output.innerHTML = html;
+        
     }
 </script>
 
