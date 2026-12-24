@@ -1,235 +1,401 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CantaIdiomas</title>
-    <style>
-        :root {
-            --primary: #4F46E5;
-            --primary-hover: #4338CA;
-            --bg: #F8FAFC;
-            --card: #FFFFFF;
-            --text: #0F172A;
-            --text-light: #64748B;
-            --border: #E2E8F0;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CantaIdiomas</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --secondary: #0f766e;
+      --secondary-hover: #115e59;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --accent-bg: #eff6ff;
+    }
 
-        body {
-            font-family: system-ui, -apple-system, sans-serif;
-            margin: 0;
-            background: var(--bg);
-            color: var(--text);
-            line-height: 1.5;
-        }
+    * { box-sizing: border-box; }
 
-        header {
-            background: #FFFFFF;
-            padding: 1rem 2rem;
-            border-bottom: 1px solid var(--border);
-            text-align: center;
-        }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px 14px 48px;
+    }
 
-        h1 { margin: 0; font-size: 1.5rem; color: var(--primary); }
+    .container {
+      max-width: 880px;
+      margin: 0 auto;
+    }
 
-        .container {
-            max-width: 800px;
-            margin: 2rem auto;
-            padding: 0 1rem;
-        }
+    h1 {
+      text-align: center;
+      margin: 0 0 20px;
+      font-size: 1.9rem;
+    }
 
-        .card {
-            background: var(--card);
-            padding: 1.5rem;
-            border-radius: 12px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-            margin-bottom: 1.5rem;
-        }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
 
-        label { display: block; margin-bottom: 0.5rem; font-weight: 500; font-size: 0.9rem; }
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.92rem;
+      margin-bottom: 6px;
+    }
 
-        input, textarea, select {
-            width: 100%;
-            padding: 0.75rem;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            box-sizing: border-box;
-            font-family: inherit;
-        }
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
 
-        .btn {
-            background: var(--primary);
-            color: white;
-            border: none;
-            padding: 0.75rem 1.5rem;
-            border-radius: 8px;
-            font-weight: 600;
-            cursor: pointer;
-            width: 100%;
-            margin-top: 1rem;
-            transition: background 0.2s;
-        }
+    textarea {
+      min-height: 150px;
+      resize: vertical;
+    }
 
-        .btn:hover { background: var(--primary-hover); }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
 
-        .video-container {
-            position: relative;
-            padding-bottom: 56.25%;
-            height: 0;
-            overflow: hidden;
-            border-radius: 8px;
-            background: #000;
-            margin-top: 10px;
-        }
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
 
-        .video-container iframe {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            border: 0;
-        }
+    @media (max-width: 640px) {
+      .row, .btn-row { grid-template-columns: 1fr; }
+    }
 
-        .flex {
-            display: flex;
-            gap: 1rem;
-        }
+    button {
+      width: 100%;
+      margin-top: 12px;
+      padding: 11px 14px;
+      border: none;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.98rem;
+      cursor: pointer;
+    }
 
-        .flex > * { flex: 1; }
+    button:hover { background: var(--primary-hover); }
 
-        .lyrics-result {
-            margin-top: 1rem;
-            border-top: 1px solid var(--border);
-            padding-top: 1rem;
-        }
+    .btn-secondary {
+      background: var(--secondary);
+      margin-top: 0;
+    }
 
-        .line { margin-bottom: 1rem; }
-        .line-es { font-size: 0.85rem; color: var(--text-light); }
-        .line-target { font-size: 1.1rem; font-weight: 500; }
-        .line-phonetic { font-size: 0.85rem; color: #059669; font-style: italic; }
+    .btn-secondary:hover { background: var(--secondary-hover); }
 
-        @media (max-width: 600px) {
-            .flex { flex-direction: column; }
-        }
-    </style>
+    .player-wrap {
+      position: relative;
+      width: 100%;
+      padding-top: 56.25%;
+      margin-top: 12px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #000;
+      display: none;
+    }
+
+    .player-wrap iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    .video-meta {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      display: none;
+      font-size: 0.92rem;
+    }
+
+    .video-meta a {
+      color: var(--primary);
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    .status {
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .line-item {
+      border-left: 3px solid var(--primary);
+      background: var(--accent-bg);
+      padding: 10px 12px;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 10px;
+    }
+
+    .line-src {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .line-dst {
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .line-note {
+      font-size: 0.84rem;
+      color: #334155;
+      margin-top: 4px;
+    }
+  </style>
 </head>
 <body>
-
-<header>
+  <div class="container">
     <h1>CantaIdiomas</h1>
-</header>
-
-<div class="container">
-    <div class="card">
-        <label for="youtube-input">Enlace de YouTube</label>
-        <input type="text" id="youtube-input" placeholder="Pega el enlace de YouTube aquí...">
-        <button class="btn" onclick="loadVideo()">Cargar Video</button>
-        <div id="video-wrapper" class="video-container" style="display: none;">
-            <iframe id="video-player" src="" allowfullscreen></iframe>
-        </div>
-    </div>
 
     <div class="card">
-        <div class="flex">
-            <div>
-                <label for="language-select">Idioma de estudio</label>
-                <select id="language-select">
-                    <option value="Italiano">Italiano</option>
-                    <option value="Inglés">Inglés</option>
-                    <option value="Portugués">Portugués</option>
-                    <option value="Francés">Francés</option>
-                    <option value="Alemán">Alemán</option>
-                </select>
-            </div>
-            <div>
-                <label for="tone-select">Tono</label>
-                <select id="tone-select">
-                    <option value="cotidiano">Cotidiano</option>
-                    <option value="poetico">Poético</option>
-                </select>
-            </div>
+      <label for="ytUrl">Enlace de YouTube</label>
+      <input
+        id="ytUrl"
+        type="text"
+        placeholder="Pega aquí un enlace de YouTube (watch, youtu.be o shorts)"
+      />
+      <button type="button" onclick="loadVideo()">Cargar Video</button>
+      <div id="videoStatus" class="status"></div>
+
+      <div id="videoMeta" class="video-meta">
+        <div><strong>Enlace del video:</strong> <a id="ytWatchLink" href="#" target="_blank" rel="noopener noreferrer"></a></div>
+        <div style="margin-top: 6px;">
+          <label for="songQuery" style="margin-bottom: 4px;">Buscar letra en Google</label>
+          <div class="btn-row" style="grid-template-columns: 2fr 1fr; margin-top: 0;">
+            <input id="songQuery" type="text" placeholder="Ej. Botella tras botella letra" />
+            <button type="button" class="btn-secondary" onclick="searchLyricsGoogle()">Buscar en Google</button>
+          </div>
         </div>
-
-        <label for="lyrics-input" style="margin-top: 1rem;">Letras (Español)</label>
-        <textarea id="lyrics-input" rows="5" placeholder="Pega aquí la letra o versos en español..."></textarea>
-
-        <button class="btn" onclick="translateLyrics()">Traducir y Analizar</button>
-    </div>
-
-    <div class="card lyrics-result" id="output-section">
-        <h3>Vista Interlineada</h3>
-        <div id="lyrics-output">Esperando traducción...</div>
-    </div>
-</div>
-
-<script>
-    function loadVideo() {
-        const input = document.getElementById('youtube-input').value;
-        const player = document.getElementById('video-player');
-        const wrapper = document.getElementById('video-wrapper');
-
-        let videoId = '';
-        if (input.includes('v=')) {
-            videoId = input.split('v=')[1].split('&')[0];
-        } else if (input.includes('youtu.be/')) {
-            videoId = input.split('youtu.be/')[1].split('?')[0];
-        } else if (input.includes('embed/')) {
-            videoId = input.split('embed/')[1].split('?')[0];
-        }
-
-        if (videoId) {
-            player.src = `https://www.youtube.com/embed/${videoId}`;
-            wrapper.style.display = 'block';
-        } else {
-            alert('Enlace de YouTube no válido');
-        }
-    }
-
-    function translateLyrics() {
-        const text = document.getElementById('lyrics-input').value.trim();
-        const lang = document.getElementById('language-select').value;
-        const output = document.getElementById('lyrics-output');
-
-        if (!text) {
-            output.innerHTML = 'Por favor, pega algo de letra para traducir.';
-            return;
-    
-
-        
-
-       const lines = text.split('\n');
-let html = '';
-
-for (const line of lines) {
-  if (line.trim() !== '') {
-    let translated = line;
-    try {
-      const res = await fetch(
-        `https://api.mymemory.translated.net/get?q=${encodeURIComponent(line)}&langpair=es|${lang}`
-      );
-      const data = await res.json();
-      if (data?.responseData?.translatedText) {
-        translated = data.responseData.translatedText;
-      }
-    } catch (e) {
-      console.warn('Error al traducir:', e);
-    }
-
-    html += `
-      <div class="line">
-        <div class="line-target">Traducción (${lang}): ${translated}</div>
-        <div class="line-phonetic">Guía de pronunciación para: ${line}</div>
-        <div class="line-es">${line}</div>
       </div>
-    `;
-  }
-}
 
-output.innerHTML = html;
-        
+      <div id="playerWrap" class="player-wrap">
+        <iframe
+          id="ytPlayer"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowfullscreen
+        ></iframe>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <div>
+          <label for="targetLang">Idioma de estudio</label>
+          <select id="targetLang">
+            <option value="it" selected>Italiano</option>
+            <option value="en">Inglés</option>
+            <option value="fr">Francés</option>
+            <option value="pt">Portugués</option>
+            <option value="de">Alemán</option>
+            <option value="ja">Japonés</option>
+          </select>
+        </div>
+        <div>
+          <label for="tone">Tono</label>
+          <select id="tone">
+            <option value="cotidiano" selected>Cotidiano</option>
+            <option value="formal">Formal</option>
+            <option value="literal">Literal</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top: 12px;">
+        <label for="lyricsInput">Letras (Español)</label>
+        <textarea
+          id="lyricsInput"
+          placeholder="Pega aquí la letra o versos en español..."
+        ></textarea>
+      </div>
+
+      <button type="button" onclick="translateLyrics()">Traducir y Analizar</button>
+      <div id="translateStatus" class="status"></div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin: 0 0 12px; font-size: 1.2rem;">Vista Interlineada</h2>
+      <div id="results" class="status">Esperando traducción...</div>
+    </div>
+  </div>
+
+  <script>
+    function extractYouTubeId(url) {
+      if (!url) return null;
+      const clean = url.trim();
+      const patterns = [
+        /(?:youtube\.com\/watch\?.*v=)([a-zA-Z0-9_-]{11})/,
+        /(?:youtu\.be\/)([a-zA-Z0-9_-]{11})/,
+        /(?:youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/,
+        /(?:youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/
+      ];
+      for (const re of patterns) {
+        const match = clean.match(re);
+        if (match && match[1]) return match[1];
+      }
+      return null;
     }
-</script>
 
+    async function loadVideo() {
+      const url = document.getElementById("ytUrl").value;
+      const videoId = extractYouTubeId(url);
+      const wrap = document.getElementById("playerWrap");
+      const iframe = document.getElementById("ytPlayer");
+      const status = document.getElementById("videoStatus");
+      const meta = document.getElementById("videoMeta");
+      const watchLink = document.getElementById("ytWatchLink");
+      const songQuery = document.getElementById("songQuery");
+
+      if (!videoId) {
+        wrap.style.display = "none";
+        meta.style.display = "none";
+        iframe.src = "";
+        status.textContent = "No se reconoció un ID válido de YouTube. Revisa el enlace.";
+        return;
+      }
+
+      const cleanWatchUrl = `https://www.youtube.com/watch?v=${videoId}`;
+      iframe.src = `https://www.youtube.com/embed/${videoId}`;
+      wrap.style.display = "block";
+      watchLink.href = cleanWatchUrl;
+      watchLink.textContent = cleanWatchUrl;
+      meta.style.display = "block";
+      status.textContent = `Video cargado (ID: ${videoId}).`;
+
+      try {
+        const oembedRes = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(cleanWatchUrl)}&format=json`);
+        if (oembedRes.ok) {
+          const data = await oembedRes.json();
+          if (data?.title && !songQuery.value) {
+            songQuery.value = `${data.title} letra`;
+          }
+        }
+      } catch {
+        // Si oEmbed falla por red, el usuario igual puede escribir el nombre en el buscador.
+      }
+    }
+
+    function searchLyricsGoogle() {
+      const q = document.getElementById("songQuery").value.trim();
+      const query = q || "letra cancion";
+      window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, "_blank", "noopener,noreferrer");
+    }
+
+    async function translateLine(line, langPair, signal) {
+      const endpoint = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(line)}&langpair=${langPair}`;
+      const res = await fetch(endpoint, { signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      return data?.responseData?.translatedText || line;
+    }
+
+    function adjustTone(text, lang, tone) {
+      if (tone === "literal") return text;
+      if (lang === "it" && tone === "cotidiano") {
+        return text
+          .replace(/\bIo non mi ricordo\b/gi, "Non mi ricordo")
+          .replace(/\bTi voglio bene\b/gi, "Ti voglio un sacco di bene");
+      }
+      return text;
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function translateLyrics() {
+      const raw = document.getElementById("lyricsInput").value;
+      const targetLang = document.getElementById("targetLang").value;
+      const tone = document.getElementById("tone").value;
+      const resultsEl = document.getElementById("results");
+      const statusEl = document.getElementById("translateStatus");
+
+      const lines = raw
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+
+      if (!lines.length) {
+        statusEl.textContent = "Pega al menos un verso antes de traducir.";
+        return;
+      }
+
+      statusEl.textContent = "Traduciendo línea por línea...";
+      resultsEl.innerHTML = "";
+
+      const langPair = `es|${targetLang}`;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15000);
+
+      try {
+        const rendered = [];
+        for (const line of lines) {
+          let translated = line;
+          let note = `Idioma: ${targetLang.toUpperCase()} · Tono: ${tone}`;
+          try {
+            translated = await translateLine(line, langPair, controller.signal);
+            translated = adjustTone(translated, targetLang, tone);
+          } catch {
+            note += " · Sin conexión al servicio externo (mostrando texto base)";
+          }
+
+          rendered.push(`
+            <div class="line-item">
+              <div class="line-src">${escapeHtml(line)}</div>
+              <div class="line-dst">${escapeHtml(translated)}</div>
+              <div class="line-note">${escapeHtml(note)}</div>
+            </div>
+          `);
+        }
+
+        resultsEl.className = "";
+        resultsEl.innerHTML = rendered.join("");
+        statusEl.textContent = `Listo: ${lines.length} versos procesados.`;
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+  </script>
 </body>
 </html>
