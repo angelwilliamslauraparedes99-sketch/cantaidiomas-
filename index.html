@@ -1,145 +1,17 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CantaIdiomas</title>
-  <style>
-    :root {
-      --bg: #f4f6fb;
-      --card: #ffffff;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #cbd5e1;
-      --accent-bg: #eff6ff;
-    }
-    *, *::before, *::after { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 24px 16px 48px;
-    }
-    .container {
-      max-width: 900px;
-      margin: 0 auto;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 16px;
-    }
-    h1 { margin: 0 0 6px; font-size: 1.6rem; }
-    .subtitle { margin: 0 0 16px; color: var(--muted); font-size: 0.95rem; }
-    label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.9rem; }
-    input[type="text"], select, textarea {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 0.95rem;
-      font-family: inherit;
-    }
-    textarea { min-height: 140px; resize: vertical; }
-    .row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-top: 12px;
-    }
-    @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
-    button {
-      margin-top: 12px;
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 10px 18px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button:hover { background: var(--primary-hover); }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    .status { margin-top: 10px; font-size: 0.9rem; color: var(--muted); }
-    .video-wrap {
-      margin-top: 12px;
-      aspect-ratio: 16 / 9;
-      background: #000;
-      border-radius: 8px;
-      overflow: hidden;
-      display: none;
-    }
-    .video-wrap iframe { width: 100%; height: 100%; border: 0; }
-    .line-item {
-      padding: 10px 12px;
-      border-bottom: 1px solid var(--border);
-    }
-    .line-item:last-child { border-bottom: none; }
-    .line-src { font-size: 0.85rem; color: var(--muted); }
-    .line-dst { font-size: 1.05rem; font-weight: 600; margin-top: 2px; }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div class="card">
-      <h1>CantaIdiomas</h1>
-      <p class="subtitle">Carga un video de YouTube y traduce la letra de cualquier idioma con Gemini.</p>
-
-      <label for="ytUrl">Enlace de YouTube (opcional)</label>
-      <input type="text" id="ytUrl" placeholder="https://www.youtube.com/watch?v=..." />
-      <button type="button" onclick="loadVideo()">Cargar video</button>
-      <div class="status" id="videoStatus"></div>
-      <div class="video-wrap" id="playerWrap">
-        <iframe id="ytPlayer" allowfullscreen></iframe>
-      </div>
-    </div>
-
-    <div class="card">
-      <label for="lyrics">Letra (un verso por línea)</label>
-      <textarea id="lyrics" placeholder="Pega aquí la letra de la canción..."></textarea>
-
-      <div class="row">
-        <div>
-          <label for="targetLang">Traducir al idioma</label>
-          <select id="targetLang">
-            <option value="italiano">Italiano</option>
-            <option value="inglés">Inglés</option>
-            <option value="español">Español</option>
-            <option value="francés">Francés</option>
-            <option value="portugués">Portugués</option>
-            <option value="alemán">Alemán</option>
-            <option value="japonés">Japonés</option>
-            <option value="coreano">Coreano</option>
-          </select>
-        </div>
-        <div>
-          <label for="tone">Estilo / Tono</label>
-          <select id="tone">
-            <option value="natural y coloquial">Natural y coloquial</option>
-            <option value="literal para aprender vocabulario">Literal (para aprender)</option>
-            <option value="poético">Poético</option>
-          </select>
-        </div>
-      </div>
-
-      <button type="button" id="translateBtn" onclick="translateLyrics()">Traducir con Gemini</button>
-      <div class="status" id="statusEl"></div>
-    </div>
-
-    <div class="card" id="resultsCard" style="display:none;">
-      <label>Traducción</label>
-      <div id="resultsEl"></div>
+<div class="card" id="savedCard" style="display:none;">
+    <label for="savedSelect">Canciones guardadas en este navegador (0 cupo)</label>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+      <select id="savedSelect" style="flex:1; min-width:220px;" onchange="loadSelectedSaved()"></select>
+      <button type="button" onclick="downloadCurrentTxt()">Descargar .txt</button>
+      <button type="button" onclick="deleteSelectedSaved()">Borrar</button>
     </div>
   </div>
 
   <script>
     const WORKER_URL = "https://bold-snowflake-f1c6.angelwilliamslauraparedes99.workers.dev";
+    const HISTORY_KEY = "cantaidiomas_history_v1";
+    const MAX_SAVED = 25;
+    let currentTranslationState = null;
 
     function extractYoutubeId(url) {
       const regExp = /(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/;
@@ -172,6 +44,119 @@
       return div.innerHTML;
     }
 
+    // Hash rápido para identificar la letra exacta sin colisiones
+    function hashText(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(36);
+    }
+
+    function buildCacheKey(lines, targetLang, tone, videoId) {
+      const base = videoId ? `yt_${videoId}` : `txt_${hashText(lines.join("\n"))}`;
+      return `${base}__${targetLang}__${tone}`;
+    }
+
+    function getHistory() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function setHistory(items) {
+      try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(items.slice(0, MAX_SAVED)));
+      } catch (_) {}
+    }
+
+    function saveToHistory(entry) {
+      const list = getHistory().filter(item => item.key !== entry.key);
+      list.unshift(entry);
+      setHistory(list);
+      refreshSavedSelect(entry.key);
+    }
+
+    function refreshSavedSelect(selectedKey = "") {
+      const card = document.getElementById("savedCard");
+      const select = document.getElementById("savedSelect");
+      const list = getHistory();
+
+      if (!list.length) {
+        card.style.display = "none";
+        return;
+      }
+
+      card.style.display = "block";
+      select.innerHTML = list.map(item => `
+        <option value="${escapeHtml(item.key)}" ${item.key === selectedKey ? "selected" : ""}>
+          ${escapeHtml(item.title)} (${escapeHtml(item.targetLang)})
+        </option>
+      `).join("");
+    }
+
+    function renderEntry(entry, fromCache = false) {
+      const resultsEl = document.getElementById("resultsEl");
+      const resultsCard = document.getElementById("resultsCard");
+      const statusEl = document.getElementById("statusEl");
+
+      resultsEl.innerHTML = entry.lines.map((line, i) => `
+        <div class="line-item">
+          <div class="line-src">${escapeHtml(line)}</div>
+          <div class="line-dst">${escapeHtml(entry.translatedLines[i] ?? "")}</div>
+        </div>
+      `).join("");
+
+      resultsCard.style.display = "block";
+      currentTranslationState = entry;
+      statusEl.textContent = fromCache
+        ? `Cargado desde caché local (0 cupo gastado): ${entry.lines.length} versos al ${entry.targetLang}.`
+        : `Listo y guardado automáticamente: ${entry.lines.length} versos al ${entry.targetLang}.`;
+    }
+
+    function loadSelectedSaved() {
+      const key = document.getElementById("savedSelect").value;
+      const found = getHistory().find(item => item.key === key);
+      if (!found) return;
+
+      document.getElementById("lyrics").value = found.lines.join("\n");
+      document.getElementById("targetLang").value = found.targetLang;
+      if (found.tone) document.getElementById("tone").value = found.tone;
+      if (found.videoId) {
+        document.getElementById("ytUrl").value = `https://www.youtube.com/watch?v=${found.videoId}`;
+        loadVideo();
+      }
+      renderEntry(found, true);
+    }
+
+    function deleteSelectedSaved() {
+      const key = document.getElementById("savedSelect").value;
+      const next = getHistory().filter(item => item.key !== key);
+      setHistory(next);
+      refreshSavedSelect(next[0]?.key || "");
+    }
+
+    function downloadCurrentTxt() {
+      if (!currentTranslationState) return;
+      const { title, targetLang, lines, translatedLines } = currentTranslationState;
+      const content = lines
+        .map((src, i) => `${src}\n→ ${translatedLines[i] ?? ""}`)
+        .join("\n\n");
+      const blob = new Blob([`CantaIdiomas - ${title} (${targetLang})\n\n${content}`], {
+        type: "text/plain;charset=utf-8"
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `cantaidiomas-${targetLang}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
     function parseTranslatedLines(rawText, expectedCount) {
       const cleaned = rawText
         .trim()
@@ -181,9 +166,7 @@
 
       try {
         const parsed = JSON.parse(cleaned);
-        if (Array.isArray(parsed)) {
-          return parsed.map(item => String(item ?? ""));
-        }
+        if (Array.isArray(parsed)) return parsed.map(item => String(item ?? ""));
       } catch (_) {}
 
       return cleaned
@@ -198,29 +181,31 @@
       const lines = raw.split("\n").map(l => l.trim()).filter(Boolean);
       const targetLang = document.getElementById("targetLang").value;
       const tone = document.getElementById("tone").value;
+      const videoId = extractYoutubeId(document.getElementById("ytUrl").value.trim());
       const btn = document.getElementById("translateBtn");
       const statusEl = document.getElementById("statusEl");
-      const resultsEl = document.getElementById("resultsEl");
-      const resultsCard = document.getElementById("resultsCard");
 
       if (!lines.length) {
         statusEl.textContent = "Pega al menos un verso antes de traducir.";
         return;
       }
 
+      const cacheKey = buildCacheKey(lines, targetLang, tone, videoId);
+      const cached = getHistory().find(item => item.key === cacheKey);
+      if (cached) {
+        renderEntry(cached, true);
+        return;
+      }
+
       btn.disabled = true;
       statusEl.textContent = "Traduciendo con Gemini...";
-      resultsEl.innerHTML = "";
-      resultsCard.style.display = "none";
-
-      const textToTranslate = lines.join("\n");
 
       try {
         const response = await fetch(WORKER_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            text: textToTranslate,
+            text: lines.join("\n"),
             targetLang: `${targetLang} (tono ${tone})`
           })
         });
@@ -230,24 +215,30 @@
           throw new Error(data.error || `Error HTTP ${response.status}`);
         }
 
-        const translatedText = data.translation ?? "";
-        const translatedLines = parseTranslatedLines(translatedText, lines.length);
+        const translatedLines = parseTranslatedLines(data.translation ?? "", lines.length);
+        const entry = {
+          key: cacheKey,
+          title: lines[0].slice(0, 42),
+          videoId,
+          targetLang,
+          tone,
+          lines,
+          translatedLines,
+          savedAt: Date.now()
+        };
 
-        resultsEl.innerHTML = lines.map((line, i) => `
-          <div class="line-item">
-            <div class="line-src">${escapeHtml(line)}</div>
-            <div class="line-dst">${escapeHtml(translatedLines[i] ?? translatedText)}</div>
-          </div>
-        `).join("");
-
-        resultsCard.style.display = "block";
-        statusEl.textContent = `Listo: ${lines.length} versos traducidos al ${targetLang}.`;
+        saveToHistory(entry);
+        renderEntry(entry, false);
       } catch (err) {
-        statusEl.textContent = `Error al traducir: ${err.message}. Revisa tu Worker y el secreto GEMINI_API_KEY.`;
+        statusEl.textContent = `Error al traducir: ${err.message}.`;
       } finally {
         btn.disabled = false;
       }
     }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const list = getHistory();
+      refreshSavedSelect(list[0]?.key || "");
+      if (list[0]) renderEntry(list[0], true);
+    });
   </script>
-</body>
-</html>
